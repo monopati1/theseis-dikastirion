@@ -6,7 +6,9 @@ on:
   workflow_dispatch:        # και χειροκίνητα, από την καρτέλα Actions
 
 permissions:
-  contents: write
+  contents: write    # για να αποθηκεύει τα δεδομένα στο repo
+  pages: write       # για να δημοσιεύει τη σελίδα
+  id-token: write
 
 concurrency:
   group: update-data
@@ -15,6 +17,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -45,3 +50,15 @@ jobs:
             git commit -m "Ενημέρωση δεδομένων ΣΔΑΔ $(date -u +%Y-%m-%d)"
             git push
           fi
+
+      - name: Προετοιμασία δημοσίευσης
+        uses: actions/configure-pages@v5
+
+      - name: Πακετάρισμα σελίδας και δεδομένων
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+      - name: Δημοσίευση στο GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
