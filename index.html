@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Θέσεις Δικαστηρίων — ΣΔΑΔ</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --muted:#5d6b7c; --line:#e2e6eb;
+    --accent:#1f4e8c; --accent-soft:#e8eff8;
+    --empty:#c0392b; --reserved:#b7791f; --occupied:#2f855a; --abolish:#6b46c1; --nd:#718096; --null:#a0aec0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  header{background:var(--accent);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:20px;font-weight:600}
+  header p{margin:4px 0 0;opacity:.85;font-size:13px}
+  main{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .bar label{font-size:13px;color:var(--muted)}
+  select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  button{cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.secondary{background:#fff;color:var(--accent)}
+  button:disabled{opacity:.5;cursor:default}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .tab{background:none;color:var(--muted);border:none;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  .card h3{font-size:14px;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#fafbfc;font-weight:600;color:var(--muted);font-size:12.5px;white-space:nowrap;position:sticky;top:0}
+  th.sortable{cursor:pointer;user-select:none}
+  th.sortable:hover{color:var(--accent)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.click{cursor:pointer}
+  tr.click:hover td{background:var(--accent-soft)}
+  tfoot td{font-weight:700;background:#fafbfc}
+  .scroll{overflow:auto;max-height:70vh}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:6px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-left:5px solid var(--c,#999)}
+  .stat .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:12.5px;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,#999)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:var(--c,#999);white-space:nowrap}
+  .barcell{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#edf0f3;min-width:120px}
+  .barcell span{display:block;height:100%}
+  .progress{height:6px;background:#e5e9ee;border-radius:3px;overflow:hidden;margin:8px 0}
+  .progress>div{height:100%;background:var(--accent);width:0;transition:width .2s}
+  .msg{color:var(--muted);font-size:13px}
+  .err{color:var(--empty);background:#fdecea;border:1px solid #f5c6c1;padding:10px 12px;border-radius:8px;font-size:13.5px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .muted{color:var(--muted)}
+  .rbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .rchip{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+  .rchip b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+  .rchip.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
+  .hidden{display:none}
+  footer{font-size:12px;color:var(--muted);margin-top:24px}
+  @media print{header,.bar,.tabs,button{display:none!important}.scroll{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Οργανικές θέσεις Δικαστηρίων ανά κατηγορία</h1>
+  <p>Δεδομένα από το API ανοικτών δεδομένων του ΣΔΑΔ (hrms.gov.gr), με καθημερινή ενημέρωση</p>
+</header>
+
+<main>
+  <div class="bar">
+    <label for="kind">Είδος φορέα</label>
+    <select id="kind">
+      <optgroup label="Πολιτική & ποινική δικαιοσύνη">
+        <option value="ΠΡΩΤΟΔΙΚΕΙΟ ">Πρωτοδικεία</option>
+        <option value="ΕΦΕΤΕΙΟ ">Εφετεία</option>
+        <option value="ΑΡΕΙΟΣ ΠΑΓΟΣ">Άρειος Πάγος</option>
+        <option value="ΕΙΣΑΓΓΕΛΙΑ ΠΡΩΤΟΔΙΚΩΝ ">Εισαγγελίες Πρωτοδικών</option>
+        <option value="ΕΙΣΑΓΓΕΛΙΑ ΕΦΕΤΩΝ ">Εισαγγελίες Εφετών</option>
+        <option value="ΕΙΣΑΓΓΕΛΙΑ ΑΡΕΙΟΥ ΠΑΓΟΥ">Εισαγγελία Αρείου Πάγου</option>
+        <option value="ΕΙΣΑΓΓΕΛΙΑ ΠΡΩΤΟΔΙΚΩΝ |ΕΙΣΑΓΓΕΛΙΑ ΕΦΕΤΩΝ |ΕΙΣΑΓΓΕΛΙΑ ΑΡΕΙΟΥ ΠΑΓΟΥ">Όλες οι Εισαγγελίες</option>
+        <option value="ΠΡΩΤΟΔΙΚΕΙΟ |ΕΦΕΤΕΙΟ |ΑΡΕΙΟΣ ΠΑΓΟΣ|ΕΙΣΑΓΓΕΛΙΑ ΠΡΩΤΟΔΙΚΩΝ |ΕΙΣΑΓΓΕΛΙΑ ΕΦΕΤΩΝ |ΕΙΣΑΓΓΕΛΙΑ ΑΡΕΙΟΥ ΠΑΓΟΥ">Όλα (δικαστήρια και εισαγγελίες)</option>
+      </optgroup>
+      <optgroup label="Διοικητική δικαιοσύνη">
+        <option value="ΔΙΟΙΚΗΤΙΚΟ ΠΡΩΤΟΔΙΚΕΙΟ ">Διοικητικά Πρωτοδικεία</option>
+        <option value="ΔΙΟΙΚΗΤΙΚΟ ΕΦΕΤΕΙΟ ">Διοικητικά Εφετεία</option>
+        <option value="ΣΥΜΒΟΥΛΙΟ ΤΗΣ ΕΠΙΚΡΑΤΕΙΑΣ">Συμβούλιο της Επικρατείας</option>
+        <option value="ΓΕΝΙΚΗ ΕΠΙΤΡΟΠΕΙΑ ΤΗΣ ΕΠΙΚΡΑΤΕΙΑΣ ΤΩΝ ΤΑΚΤΙΚΩΝ ΔΙΟΙΚΗΤΙΚΩΝ ΔΙΚΑΣΤΗΡΙΩΝ">Γενική Επιτροπεία της Επικρατείας των Τακτικών Διοικητικών Δικαστηρίων</option>
+        <option value="ΔΙΟΙΚΗΤΙΚΟ ΠΡΩΤΟΔΙΚΕΙΟ |ΔΙΟΙΚΗΤΙΚΟ ΕΦΕΤΕΙΟ |ΣΥΜΒΟΥΛΙΟ ΤΗΣ ΕΠΙΚΡΑΤΕΙΑΣ|ΓΕΝΙΚΗ ΕΠΙΤΡΟΠΕΙΑ ΤΗΣ ΕΠΙΚΡΑΤΕΙΑΣ ΤΩΝ ΤΑΚΤΙΚΩΝ ΔΙΟΙΚΗΤΙΚΩΝ ΔΙΚΑΣΤΗΡΙΩΝ">Όλα (διοικητική δικαιοσύνη)</option>
+      </optgroup>
+    </select>
+    <label for="court">Φορέας</label>
+    <select id="court" style="min-width:280px"><option>Φόρτωση…</option></select>
+    <label for="pers">Προσωπικό</label>
+    <select id="pers">
+      <option value="nojudge">Υπάλληλοι (χωρίς δικαστικούς λειτουργούς)</option>
+      <option value="staff">Μόνο κατηγορία «Δικαστικοί υπάλληλοι»</option>
+      <option value="judge">Μόνο δικαστικοί λειτουργοί (έλεγχος)</option>
+      <option value="all">Όλες οι θέσεις</option>
+    </select>
+    <label for="emp">Σχέση εργασίας</label>
+    <select id="emp">
+      <option value="">Όλες</option>
+      <option value="1">Μόνιμοι</option>
+      <option value="3">Ιδιωτικού δικαίου αορίστου χρόνου (ΙΔΑΧ)</option>
+      <option value="2">Ιδιωτικού δικαίου ορισμένου χρόνου (ΙΔΟΧ)</option>
+      <option value="other">Λοιπές / χωρίς σχέση εργασίας</option>
+    </select>
+    <button id="reload" class="secondary" title="Νέα λήψη δεδομένων από το API">↻ Ανανέωση</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="overview">Συγκεντρωτικά</button>
+    <button class="tab" data-tab="detail">Ανά φορέα</button>
+  </div>
+
+  <div id="error" class="err hidden"></div>
+
+  <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΑ -->
+  <section id="tab-overview">
+    <div class="card">
+      <h2>Θέσεις ανά κατάσταση για κάθε φορέα <span id="ov-emp" class="muted" style="font-weight:400"></span></h2>
+      <div class="legend" id="legend"></div>
+      <div id="ov-progress" class="hidden"><div class="progress"><div></div></div><div class="msg"></div></div>
+      <div class="bar" style="margin:0 0 8px">
+        <input id="ov-filter" type="search" placeholder="Αναζήτηση φορέα…" style="min-width:220px">
+        <button id="ov-csv" class="secondary" disabled>Εξαγωγή CSV</button>
+        <span class="msg">Πατήστε σε γραμμή για αναλυτικά στοιχεία.</span>
+      </div>
+      <div class="scroll"><table id="ov-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ΑΝΑ ΦΟΡΕΑ -->
+  <section id="tab-detail" class="hidden">
+    <div id="detail"></div>
+  </section>
+
+  <footer>
+    Πηγή: <a href="https://hrms.gov.gr/api/docs" target="_blank" rel="noopener">hrms.gov.gr/api</a>.
+    Η κατάσταση κάθε θέσης είναι αυτή που δηλώνεται στο ΣΔΑΔ τη στιγμή της λήψης.
+    <span id="stamp"></span>
+  </footer>
+</main>
+
+<script>
+/* ===== Ρυθμίσεις =====
+   DATA_MODE:
+   - "snapshot": διαβάζει τα αρχεία του φακέλου data/ που ενημερώνει καθημερινά
+                 η εργασία GitHub Actions (κατάλληλο για GitHub Pages).
+   - "proxy":    καλεί το proxy.php του δικού σας server (API_BASE = "proxy.php?path=").
+   - "direct":   καλεί απευθείας το hrms.gov.gr (λειτουργεί μόνο αν το επιτρέπει ο server του ΣΔΑΔ). */
+const DATA_MODE = "snapshot";
+const SNAPSHOT_DIR = "data";
+const API_BASE = DATA_MODE==="proxy" ? "proxy.php?path=" : "https://hrms.gov.gr/api";
+const USE_PROXY_STYLE = DATA_MODE==="proxy";
+const CONCURRENCY = 6;
+const CACHE_MIN = 30;            // λεπτά προσωρινής αποθήκευσης στον browser
+
+const STATUS = [
+  {k:"Empty",         l:"Κενές",            c:"var(--empty)"},
+  {k:"Reserved",      l:"Δεσμευμένες",      c:"var(--reserved)"},
+  {k:"Occupied",      l:"Κατειλημμένες",    c:"var(--occupied)"},
+  {k:"ToBeAbolished", l:"Προς κατάργηση",   c:"var(--abolish)"},
+  {k:"NotDefined",    l:"Μη καθορισμένες",  c:"var(--nd)"},
+  {k:"null",          l:"Χωρίς κατάσταση",  c:"var(--null)"},
+];
+const STATUS_ONE = {Empty:"Κενή",Reserved:"Δεσμευμένη",Occupied:"Κατειλημμένη",ToBeAbolished:"Προς κατάργηση",NotDefined:"Μη καθορισμένη","null":"Χωρίς κατάσταση"};
+const sKey = s => (s==null ? "null" : String(s));
+const sMeta = k => STATUS.find(s=>s.k===k) || {k, l:k, c:"#999"};
+
+/* ===== Βοηθητικά ===== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n||0).toLocaleString("el-GR");
+const cleanLabel = s => String(s||"").replace(/^"+|"+$/g,"").trim();
+
+function snapshotUrl(path){
+  let m;
+  if(path==="/public/organizations") return SNAPSHOT_DIR+"/organizations.json";
+  if((m=path.match(/^\/public\/positions\?organizationCode=([^&]+)$/))) return SNAPSHOT_DIR+"/positions/"+decodeURIComponent(m[1])+".json";
+  if((m=path.match(/^\/public\/organizational-units\?organizationCode=([^&]+)$/))) return SNAPSHOT_DIR+"/units/"+decodeURIComponent(m[1])+".json";
+  if((m=path.match(/^\/public\/metadata\/dictionary\/([A-Za-z]+)$/))) return SNAPSHOT_DIR+"/dictionary/"+m[1]+".json";
+  return SNAPSHOT_DIR+"/missing.json";
+}
+function url(path){
+  if(DATA_MODE==="snapshot") return snapshotUrl(path);
+  return USE_PROXY_STYLE ? API_BASE + encodeURIComponent(path) : API_BASE + path;
+}
+function cacheGet(key){
+  try{
+    const raw = sessionStorage.getItem(key); if(!raw) return null;
+    const o = JSON.parse(raw);
+    if(Date.now()-o.t > CACHE_MIN*60000) return null;
+    return o.v;
+  }catch(e){ return null; }
+}
+function cacheSet(key,v){ try{ sessionStorage.setItem(key, JSON.stringify({t:Date.now(),v})); }catch(e){} }
+function cacheClear(){ try{ Object.keys(sessionStorage).filter(k=>k.startsWith("hrms:")).forEach(k=>sessionStorage.removeItem(k)); }catch(e){} }
+
+async function api(path, {cache=true}={}){
+  const key = "hrms:"+path;
+  if(cache){ const c = cacheGet(key); if(c) return c; }
+  let lastErr;
+  for(let attempt=0; attempt<3; attempt++){
+    try{
+      const r = await fetch(url(path), DATA_MODE==="snapshot" ? {cache:"no-cache"} : {});
+      if(!r.ok){
+        let body = ""; try{ body = (await r.text()).slice(0,300); }catch(_){}
+        const err = new Error("HTTP "+r.status+" για "+path+" (κλήση: "+url(path)+")"+(body?" — απάντηση: "+body:""));
+        err.status = r.status;
+        if(r.status>=400 && r.status<500){ lastErr = err; break; }   // δεν έχει νόημα επανάληψη
+        throw err;
+      }
+      const j = await r.json();
+      const data = (j && "data" in j) ? j.data : j;
+      if(cache) cacheSet(key, data);
+      return data;
+    }catch(e){ lastErr = e; await new Promise(res=>setTimeout(res, 400*(attempt+1))); }
+  }
+  throw lastErr;
+}
+
+async function pool(items, worker, onStep){
+  let i=0, done=0; const out = new Array(items.length);
+  async function run(){
+    while(i<items.length){
+      const idx=i++;
+      try{ out[idx] = await worker(items[idx]); }catch(e){ out[idx] = {error:e}; }
+      done++; onStep && onStep(done, items.length);
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)}, run));
+  return out;
+}
+
+function showError(e){
+  const el = $("#error");
+  el.classList.remove("hidden");
+  el.innerHTML = DATA_MODE==="snapshot"
+    ? "<b>Δεν βρέθηκαν τα δεδομένα.</b> " + esc(e && e.message || e) +
+      "<br>Βεβαιωθείτε ότι η εργασία «Ενημέρωση δεδομένων ΣΔΑΔ» στην καρτέλα Actions του GitHub έχει τρέξει με επιτυχία."
+    : "<b>Σφάλμα επικοινωνίας με το API.</b> " + esc(e && e.message || e) +
+      "<br>Αν η σελίδα φορτώνει από το δικό σας site και οι κλήσεις μπλοκάρονται (CORS), " +
+      "ενεργοποιήστε το proxy όπως περιγράφεται στις ρυθμίσεις στην κορυφή του κώδικα.";
+}
+
+/* ===== Λεξικά (φόρτωση μία φορά) ===== */
+const DICT = {};
+async function loadDict(name){
+  if(DICT[name]) return DICT[name];
+  try{
+    const arr = await api("/public/metadata/dictionary/"+name);
+    DICT[name] = Object.fromEntries((arr||[]).map(x=>[String(x.id), x.description]));
+  }catch(e){ DICT[name] = {}; }
+  return DICT[name];
+}
+const dl = (name,id) => id==null ? "—" : (DICT[name]?.[String(id)] ?? ("κωδ. "+id));
+
+/* ===== Σχέση εργασίας (πεδίο employmentType, λεξικό EmploymentTypes) ===== */
+const EMP_SHORT = {"1":"Μόνιμος","3":"ΙΔΑΧ","2":"ΙΔΟΧ"};
+const empLabel = id => id==null ? "—" : (EMP_SHORT[String(id)] || dl("EmploymentTypes", id));
+function matchEmp(p){
+  const f = $("#emp").value; if(!f) return true;
+  const v = p.employmentType==null ? "" : String(p.employmentType);
+  return f==="other" ? !["1","2","3"].includes(v) : v===f;
+}
+const empText = () => { const o=$("#emp").selectedOptions[0]; return $("#emp").value ? o.textContent : ""; };
+
+/* ===== Υπάλληλοι ή δικαστικοί λειτουργοί =====
+   Μια θέση θεωρείται θέση δικαστικού λειτουργού αν ισχύει ένα από τα εξής:
+   - κατηγορία προσωπικού 18 «ΔΙΚΑΣΤΕΣ» (λεξικό EmployeeCategories)
+   - βαθμός δικαστικού/εισαγγελικού λειτουργού (λεξικό Ranks)
+   - τίτλος περιγραφής θέσης δικαστικού/εισαγγελικού λειτουργού
+   Οι ιατροδικαστές δεν θεωρούνται δικαστικοί λειτουργοί. */
+const JUDGE_CATEGORIES = ["18"];
+const STAFF_CATEGORY = "56";   // ΔΙΚΑΣΤΙΚΟΙ ΥΠΑΛΛΗΛΟΙ
+const norm = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+const JUDGE_RANK_RE  = /(ΠΡΩΤΟΔΙΚΗΣ|ΕΙΡΗΝΟΔΙΚΗΣ|ΕΦΕΤΗΣ|ΑΡΕΟΠΑΓΙΤΗΣ|ΕΙΣΑΓΓΕΛΕΑΣ|ΕΙΣΑΓΓΕΛΙΚΟΣ|ΑΡΕΙΟΥ ΠΑΓΟΥ|ΠΡΟΕΔΡΟΣ ΠΡΩΤΟΔΙΚΩΝ|ΠΡΟΕΔΡΟΣ ΕΦΕΤΩΝ|ΠΑΡΕΔΡΟΣ ΠΡΩΤΟΔΙΚΕΙΟΥ|ΠΑΡΕΔΡΟΣ ΕΙΣΑΓΓΕΛΙΑΣ|ΣΤΡΑΤΙΩΤΙΚΟΣ ΔΙΚΑΣΤΗΣ|ΕΠΙΚΡΑΤΕΙΑΣ|Σ\.Τ\.Ε\.)/;
+const JUDGE_TITLE_RE = /(ΠΡΩΤΟΔΙΚΗΣ|ΕΙΡΗΝΟΔΙΚΗΣ|ΕΦΕΤΗΣ|ΑΡΕΟΠΑΓΙΤΗΣ|ΕΙΣΑΓΓΕΛΕΑΣ|ΕΙΣΑΓΓΕΛΙΚΟΣ ΠΑΡΕΔΡΟΣ|ΠΡΟΕΔΡΟΣ (ΤΟΥ )?(ΠΡΩΤΟΔΙΚ|ΕΦΕΤ|ΑΡΕΙΟΥ)|ΠΑΡΕΔΡΟΣ (ΠΡΩΤΟΔΙΚΕΙΟΥ|ΕΙΣΑΓΓΕΛΙΑΣ)|ΔΙΚΑΣΤΗΣ|ΔΙΚΑΣΤΙΚ\S* ΛΕΙΤΟΥΡΓ)/;
+const isMedical = t => /ΙΑΤΡΟΔΙΚΑΣΤ/.test(t);
+function judgeReason(p){
+  if(p._jr !== undefined) return p._jr;
+  let r = "";
+  if(JUDGE_CATEGORIES.includes(String(p.employeeCategory))) r = "κατηγορία προσωπικού «"+dl("EmployeeCategories",p.employeeCategory)+"»";
+  else if(p.rank!=null){ const t=norm(DICT.Ranks?.[String(p.rank)]); if(t && !isMedical(t) && JUDGE_RANK_RE.test(t)) r = "βαθμός «"+DICT.Ranks[String(p.rank)]+"»"; }
+  if(!r){ const t=norm(p.jobDescriptionTitle); if(t && !isMedical(t) && JUDGE_TITLE_RE.test(t)) r = "τίτλος θέσης «"+p.jobDescriptionTitle+"»"; }
+  return (p._jr = r);
+}
+const isJudge = p => !!judgeReason(p);
+function matchPers(p){
+  const f = $("#pers").value;
+  if(f==="all") return true;
+  if(f==="judge") return isJudge(p);
+  if(f==="staff") return !isJudge(p) && String(p.employeeCategory)===STAFF_CATEGORY;
+  return !isJudge(p);
+}
+const matchFilters = p => matchPers(p) && matchEmp(p);
+const persText = () => $("#pers").value==="nojudge" ? "" : $("#pers").selectedOptions[0].textContent;
+const filterText = () => [persText(), empText()].filter(Boolean).join(" · ");
+const judgeBadge = p => isJudge(p) ? `<div class="msg" style="color:var(--empty)">⚠ Δικαστικός λειτουργός: ${esc(judgeReason(p))}</div>` : "";
+
+/* ===== Κατάσταση εφαρμογής ===== */
+let ORGS = [];          // όλοι οι φορείς
+let COURTS = [];        // φορείς του επιλεγμένου είδους
+let OVERVIEW = [];      // [{org, counts, total, error}]
+let sortBy = {col:"name", dir:1};
+
+function filterCourts(){
+  const prefixes = $("#kind").value.split("|");
+  COURTS = ORGS.filter(o => { const n = cleanLabel(o.preferredLabel).toUpperCase(); return prefixes.some(p => n.startsWith(p)); })
+               .sort((a,b)=>cleanLabel(a.preferredLabel).localeCompare(cleanLabel(b.preferredLabel),"el"));
+  const sel = $("#court");
+  sel.innerHTML = COURTS.map(o=>`<option value="${esc(o.code)}">${esc(cleanLabel(o.preferredLabel))}</option>`).join("");
+  const pref = COURTS.find(o=>/ΚΟΡΙΝΘ/.test(o.preferredLabel));
+  if(pref) sel.value = pref.code;
+}
+
+/* ===== Συγκεντρωτικά ===== */
+function countPositions(list){
+  const counts = {}; STATUS.forEach(s=>counts[s.k]=0);
+  (list||[]).forEach(p=>{ const k=sKey(p.status); counts[k]=(counts[k]||0)+1; });
+  return {counts, total:(list||[]).length};
+}
+
+async function loadOverview(){
+  const box = $("#ov-progress"), bar = box.querySelector(".progress>div"), msg = box.querySelector(".msg");
+  box.classList.remove("hidden"); $("#ov-csv").disabled = true;
+  OVERVIEW = COURTS.map(o=>({org:o, counts:null, total:null}));
+  renderOverview();
+  const res = await pool(COURTS, o => api("/public/positions?organizationCode="+encodeURIComponent(o.code)),
+    (d,n)=>{ bar.style.width=(100*d/n)+"%"; msg.textContent=`Λήψη θέσεων: ${d} από ${n} φορείς`; });
+  OVERVIEW = COURTS.map((o,i)=> res[i] && res[i].error ? {org:o, error:res[i].error} : {org:o, list:res[i]||[]});
+  box.classList.add("hidden"); $("#ov-csv").disabled = false;
+  if(DATA_MODE==="snapshot"){
+    try{
+      const m = await (await fetch(SNAPSHOT_DIR+"/meta.json?t="+Date.now(),{cache:"no-store"})).json();
+      $("#stamp").textContent = "Τελευταία ενημέρωση δεδομένων: " + new Date(m.updated).toLocaleString("el-GR") + ".";
+    }catch(e){ $("#stamp").textContent = ""; }
+  } else $("#stamp").textContent = "Λήψη: " + new Date().toLocaleString("el-GR") + ".";
+  renderOverview();
+}
+
+function recountOverview(){
+  OVERVIEW.forEach(r=>{ if(r.list){ const c=countPositions(r.list.filter(matchFilters)); r.counts=c.counts; r.total=c.total; r.judges=r.list.filter(isJudge).length; } });
+}
+function visibleStatuses(){
+  return STATUS.filter(s => s.k==="Empty"||s.k==="Reserved"||s.k==="Occupied" ||
+    OVERVIEW.some(r=>r.counts && r.counts[s.k]>0));
+}
+
+function renderOverview(){
+  recountOverview();
+  const cols = visibleStatuses();
+  $("#ov-emp").textContent = filterText() ? "· "+filterText() : "";
+  const showJ = OVERVIEW.some(r=>r.judges>0);
+  $("#legend").innerHTML = cols.map(s=>`<span><i class="dot" style="--c:${s.c}"></i>${s.l}</span>`).join("");
+  const q = $("#ov-filter").value.trim().toUpperCase();
+  let rows = OVERVIEW.filter(r=>!q || cleanLabel(r.org.preferredLabel).toUpperCase().includes(q));
+  rows.sort((a,b)=>{
+    const {col,dir}=sortBy;
+    if(col==="name") return dir*cleanLabel(a.org.preferredLabel).localeCompare(cleanLabel(b.org.preferredLabel),"el");
+    const pick = r => col==="total" ? (r.total??-1) : col==="judges" ? (r.judges??-1) : (r.counts?.[col]??-1);
+    const va = pick(a), vb = pick(b);
+    return dir*(va-vb);
+  });
+  const arrow = c => sortBy.col===c ? (sortBy.dir>0?" ▲":" ▼") : "";
+  let h = `<thead><tr><th class="sortable" data-sort="name">Φορέας${arrow("name")}</th>`;
+  cols.forEach(s=>h+=`<th class="num sortable" data-sort="${s.k}"><i class="dot" style="--c:${s.c}"></i> ${s.l}${arrow(s.k)}</th>`);
+  h += `<th class="num sortable" data-sort="total">Σύνολο${arrow("total")}</th><th>Κατανομή</th>` +
+       (showJ ? `<th class="num sortable" data-sort="judges" title="Θέσεις που μοιάζουν να αφορούν δικαστικούς λειτουργούς">⚠ Δικ. λειτουργοί${arrow("judges")}</th>` : "") + `</tr></thead><tbody>`;
+  const tot = {}; cols.forEach(s=>tot[s.k]=0); let grand=0;
+  rows.forEach(r=>{
+    h += `<tr class="click" data-code="${esc(r.org.code)}"><td>${esc(cleanLabel(r.org.preferredLabel))}</td>`;
+    if(r.error){ h += `<td colspan="${cols.length+2+(showJ?1:0)}" class="muted">Αποτυχία λήψης</td></tr>`; return; }
+    if(!r.counts){ h += `<td colspan="${cols.length+2+(showJ?1:0)}" class="muted">…</td></tr>`; return; }
+    cols.forEach(s=>{ const v=r.counts[s.k]||0; tot[s.k]+=v; h+=`<td class="num">${v?fmt(v):'<span class="muted">0</span>'}</td>`; });
+    grand += r.total;
+    h += `<td class="num"><b>${fmt(r.total)}</b></td><td>${miniBar(r.counts,r.total,cols)}</td>` +
+      (showJ ? `<td class="num">${r.judges?`<b style="color:var(--empty)">${fmt(r.judges)}</b>`:'<span class="muted">0</span>'}</td>` : "") + `</tr>`;
+  });
+  h += `</tbody>`;
+  if(rows.some(r=>r.counts)){
+    h += `<tfoot><tr><td>Σύνολο (${rows.length} φορείς)</td>`;
+    cols.forEach(s=>h+=`<td class="num">${fmt(tot[s.k])}</td>`);
+    h += `<td class="num">${fmt(grand)}</td><td>${miniBar(tot,grand,cols)}</td>` +
+      (showJ ? `<td class="num">${fmt(rows.reduce((a,r)=>a+(r.judges||0),0))}</td>` : "") + `</tr></tfoot>`;
+  }
+  $("#ov-table").innerHTML = h;
+}
+function miniBar(counts,total,cols){
+  if(!total) return "";
+  return `<div class="barcell" title="${cols.map(s=>s.l+": "+(counts[s.k]||0)).join(" · ")}">` +
+    cols.map(s=>`<span style="width:${100*(counts[s.k]||0)/total}%;background:${s.c}"></span>`).join("") + `</div>`;
+}
+
+$("#ov-table").addEventListener("click", e=>{
+  const th = e.target.closest("th[data-sort]");
+  if(th){ const c=th.dataset.sort; sortBy = {col:c, dir: sortBy.col===c ? -sortBy.dir : (c==="name"?1:-1)}; renderOverview(); return; }
+  const tr = e.target.closest("tr[data-code]");
+  if(tr){ $("#court").value = tr.dataset.code; switchTab("detail"); loadDetail(); }
+});
+$("#ov-filter").addEventListener("input", renderOverview);
+$("#ov-csv").addEventListener("click", ()=>{
+  const cols = visibleStatuses();
+  const lines = [["Κωδικός","Φορέας",...cols.map(s=>s.l),"Σύνολο"]];
+  OVERVIEW.forEach(r=>{ if(r.counts) lines.push([r.org.code, cleanLabel(r.org.preferredLabel), ...cols.map(s=>r.counts[s.k]||0), r.total]); });
+  if(filterText()) lines.unshift(["Φίλτρα: "+filterText()]);
+  downloadCSV(lines, "theseis-ana-forea.csv");
+});
+
+/* ===== Αναλυτικά ανά φορέα ===== */
+let DETAIL = null;
+async function loadDetail(){
+  const code = $("#court").value; if(!code) return;
+  const org = COURTS.find(o=>o.code===code) || ORGS.find(o=>o.code===code);
+  const box = $("#detail");
+  box.innerHTML = `<div class="card"><div class="msg">Φόρτωση στοιχείων για ${esc(cleanLabel(org?.preferredLabel))}…</div></div>`;
+  try{
+    const [positions, units] = await Promise.all([
+      api("/public/positions?organizationCode="+encodeURIComponent(code)),
+      api("/public/organizational-units?organizationCode="+encodeURIComponent(code)).catch(()=>[]),
+      loadDict("EmployeeCategories"), loadDict("Specialities"), loadDict("EducationTypes"), loadDict("EmploymentTypes")
+    ]);
+    const unitMap = Object.fromEntries((units||[]).map(u=>[String(u.code), cleanLabel(u.preferredLabel)]));
+    DETAIL = {org, positions:positions||[], unitMap};
+    renderDetail();
+  }catch(e){ box.innerHTML=""; showError(e); }
+}
+
+function renderDetail(){
+  const {org, unitMap} = DETAIL;
+  const positions = DETAIL.positions.filter(matchFilters);
+  const judgeCount = DETAIL.positions.filter(isJudge).length;
+  DETAIL.reserved = null;
+  const {counts,total} = countPositions(positions);
+  const present = STATUS.filter(s=>counts[s.k]>0 || ["Empty","Reserved","Occupied"].includes(s.k));
+  const title = p => p.jobDescriptionTitle ? `${esc(p.jobDescriptionTitle)}${p.jobDescriptionCode?` <span class="muted">(${esc(p.jobDescriptionCode)})</span>`:""}` : '<span class="muted">Χωρίς περιγραφή θέσης</span>';
+  const titleKey = p => p.jobDescriptionTitle ? `${p.jobDescriptionTitle}${p.jobDescriptionCode?` (${p.jobDescriptionCode})`:""}` : "Χωρίς περιγραφή θέσης";
+
+  let h = `<div class="card"><h2>${esc(cleanLabel(org?.preferredLabel))} <span class="muted" style="font-weight:400">· κωδ. ${esc(org?.code)}${filterText()?" · "+esc(filterText()):""}</span></h2>
+    ${judgeCount && $("#pers").value!=="judge" && $("#pers").value!=="all" ? `<div class="err" style="margin-bottom:10px">⚠ Ο φορέας έχει ${fmt(judgeCount)} θέσεις που μοιάζουν να αφορούν δικαστικούς λειτουργούς. Δεν περιλαμβάνονται στα νούμερα. Για να τις δείτε, επιλέξτε «Μόνο δικαστικοί λειτουργοί (έλεγχος)».</div>` : ""}
+    <div class="stats">` +
+    present.map(s=>`<div class="stat" style="--c:${s.c}"><div class="v">${fmt(counts[s.k])}</div><div class="l">${s.l}</div></div>`).join("") +
+    `<div class="stat" style="--c:var(--accent)"><div class="v">${fmt(total)}</div><div class="l">Σύνολο θέσεων</div></div></div>
+    <div class="bar" style="margin:10px 0 0"><button id="d-csv" class="secondary">Εξαγωγή CSV όλων των θέσεων</button>
+    <button class="secondary" onclick="window.print()">Εκτύπωση</button></div></div>`;
+
+  // Πίνακας: περιγραφή θέσης × κατάσταση
+  const byTitle = {};
+  positions.forEach(p=>{ const t=titleKey(p); (byTitle[t] ||= {}); const k=sKey(p.status); byTitle[t][k]=(byTitle[t][k]||0)+1; });
+  const titles = Object.keys(byTitle).sort((a,b)=>a.localeCompare(b,"el"));
+  h += `<div class="card"><h2>Κατανομή ανά περιγραφή θέσης</h2><div class="scroll"><table><thead><tr><th>Περιγραφή θέσης</th>` +
+    present.map(s=>`<th class="num"><i class="dot" style="--c:${s.c}"></i> ${s.l}</th>`).join("") + `<th class="num">Σύνολο</th></tr></thead><tbody>` +
+    titles.map(t=>{ const r=byTitle[t]; const sum=Object.values(r).reduce((a,b)=>a+b,0);
+      return `<tr><td>${esc(t)}</td>` + present.map(s=>`<td class="num">${r[s.k]?fmt(r[s.k]):'<span class="muted">0</span>'}</td>`).join("") + `<td class="num"><b>${fmt(sum)}</b></td></tr>`; }).join("") +
+    `</tbody></table></div></div>`;
+
+  // Λίστες θέσεων ανά κατάσταση
+  h += `<div class="card"><h2>Αναλυτική λίστα θέσεων ανά κατάσταση</h2>`;
+  present.forEach(s=>{
+    const list = positions.filter(p=>sKey(p.status)===s.k)
+      .sort((a,b)=>titleKey(a).localeCompare(titleKey(b),"el") || (unitMap[a.unitCode]||"").localeCompare(unitMap[b.unitCode]||"","el"));
+    if(!list.length) return;
+    if(s.k==="Reserved"){
+      DETAIL.reserved = list;
+      h += `<details open><summary style="cursor:pointer;margin:10px 0"><span class="pill" style="--c:${s.c}">${s.l}: ${fmt(list.length)}</span></summary>
+        <div id="reserved-box"></div></details>`;
+      return;
+    }
+    h += `<details ${s.k==="Empty"?"open":""}><summary style="cursor:pointer;margin:10px 0"><span class="pill" style="--c:${s.c}">${s.l}: ${fmt(list.length)}</span></summary>
+      <div class="scroll"><table><thead><tr><th>Κωδ. θέσης</th><th>Περιγραφή θέσης</th><th>Μονάδα</th><th>Σχέση εργασίας</th><th>Κατηγορία προσωπικού</th><th>Εκπ. βαθμίδα</th><th>Ειδικότητα</th></tr></thead><tbody>` +
+      list.map(p=>`<tr><td>${esc(p.code)}</td><td>${title(p)}${judgeBadge(p)}</td><td>${esc(unitMap[p.unitCode] || (p.unitCode?("κωδ. "+p.unitCode):"—"))}</td>
+        <td>${esc(empLabel(p.employmentType))}</td><td>${esc(dl("EmployeeCategories",p.employeeCategory))}</td><td>${esc(dl("EducationTypes",p.educationCategory))}</td><td>${esc(dl("Specialities",p.speciality))}</td></tr>`).join("") +
+      `</tbody></table></div></details>`;
+  });
+  h += `</div>`;
+  $("#detail").innerHTML = h;
+  if(DETAIL.reserved) renderReserved();
+
+  $("#d-csv").addEventListener("click", ()=>{
+    const lines = [["Κωδ. θέσης","Κατάσταση","Περιγραφή θέσης","Κωδ. ΕΠΘ","Μονάδα","Κωδ. μονάδας","Κατηγορία προσωπικού","Εκπ. βαθμίδα","Ειδικότητα","Σχέση εργασίας","Λόγος δέσμευσης","Σημείωση","Δικαστικός λειτουργός (ένδειξη)"]];
+    positions.forEach(p=>lines.push([p.code, STATUS_ONE[sKey(p.status)]||p.status, p.jobDescriptionTitle||"", p.jobDescriptionCode||"",
+      unitMap[p.unitCode]||"", p.unitCode||"", dl("EmployeeCategories",p.employeeCategory), dl("EducationTypes",p.educationCategory),
+      dl("Specialities",p.speciality), dl("EmploymentTypes",p.employmentType),
+      sKey(p.status)==="Reserved" ? reasonMeta(reasonKey(p)).label : "",
+      sKey(p.status)==="Reserved" ? (REASONS.positions[p.code]?.note||"") : "", judgeReason(p)]));
+    downloadCSV(lines, "theseis-"+org.code+".csv");
+  });
+}
+
+/* ===== Λόγοι δέσμευσης =====
+   Το API του ΣΔΑΔ δεν δίνει λόγο δέσμευσης. Οι λόγοι διαβάζονται από το αρχείο REASONS_URL
+   (στον ίδιο φάκελο με τη σελίδα), που συντηρείτε εσείς. Δείτε το reasons.json για τη μορφή. */
+const REASONS_URL = "reasons.json";
+const NO_REASON = "__none";
+let REASONS = {categories:{}, positions:{}};
+let REASONS_STATUS = "";
+let reasonFilter = new Set();   // κενό = όλοι οι λόγοι
+
+async function loadReasons(){
+  try{
+    const r = await fetch(REASONS_URL + "?t=" + Date.now(), {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j = await r.json();
+    REASONS = {categories: j.categories||{}, positions: j.positions||{}};
+    REASONS_STATUS = `Λόγοι δέσμευσης από ${REASONS_URL}: ${Object.keys(REASONS.positions).length} θέσεις, ${Object.keys(REASONS.categories).length} κατηγορίες.`;
+  }catch(e){
+    REASONS = {categories:{}, positions:{}};
+    REASONS_STATUS = `Δεν βρέθηκε ή δεν διαβάστηκε το ${REASONS_URL} (${e.message}). Όλες οι δεσμευμένες εμφανίζονται χωρίς λόγο.`;
+  }
+}
+const reasonKey = p => { const r = REASONS.positions[p.code]; const k = r && (r.reason||"").trim(); return k || NO_REASON; };
+function reasonMeta(k){
+  if(k===NO_REASON) return {label:"Χωρίς καταχωρισμένο λόγο", color:"#a0aec0"};
+  const c = REASONS.categories[k];
+  return c ? {label:c.label||k, color:c.color||"#718096"} : {label:k+" (άγνωστη κατηγορία)", color:"#718096"};
+}
+const safeColor = c => /^#[0-9a-fA-F]{3,8}$|^[a-zA-Z]+$|^rgb/.test(c) ? c : "#718096";
+
+function renderReserved(){
+  const box = $("#reserved-box"); if(!box) return;
+  const {reserved, unitMap} = DETAIL;
+  // Μέτρηση ανά λόγο (με τη σειρά των κατηγοριών του αρχείου, και στο τέλος οι χωρίς λόγο)
+  const counts = {};
+  reserved.forEach(p=>{ const k=reasonKey(p); counts[k]=(counts[k]||0)+1; });
+  const order = [...Object.keys(REASONS.categories), ...Object.keys(counts).filter(k=>!(k in REASONS.categories) && k!==NO_REASON), NO_REASON]
+                  .filter((k,i,a)=>a.indexOf(k)===i && counts[k]);
+  [...reasonFilter].forEach(k=>{ if(!counts[k]) reasonFilter.delete(k); });
+
+  const chip = (k,label,color,n,on) =>
+    `<button class="rchip${on?" on":""}" data-r="${esc(k)}" style="--c:${safeColor(color)}"><i class="dot" style="--c:${safeColor(color)}"></i>${esc(label)} <b>${fmt(n)}</b></button>`;
+  let h = `<div class="rbar"><span class="msg">Φίλτρο λόγου:</span>` +
+    chip("__all","Όλοι","var(--reserved)",reserved.length,reasonFilter.size===0) +
+    order.map(k=>{ const m=reasonMeta(k); return chip(k,m.label,m.color,counts[k],reasonFilter.has(k)); }).join("") +
+    `</div>`;
+
+  // Μπάρα κατανομής ανά λόγο
+  h += `<div class="barcell" style="height:12px;margin:8px 0 4px">` +
+    order.map(k=>`<span title="${esc(reasonMeta(k).label)}: ${counts[k]}" style="width:${100*counts[k]/reserved.length}%;background:${safeColor(reasonMeta(k).color)}"></span>`).join("") + `</div>`;
+
+  const shown = reasonFilter.size ? reserved.filter(p=>reasonFilter.has(reasonKey(p))) : reserved;
+  h += `<div class="msg" style="margin:6px 0">Εμφανίζονται ${fmt(shown.length)} από ${fmt(reserved.length)} δεσμευμένες. ${esc(REASONS_STATUS)}
+        <button id="r-tpl" class="secondary" style="padding:3px 8px;font-size:12.5px;margin-left:6px">Λήψη reasons.json για συμπλήρωση</button></div>`;
+  h += `<div class="scroll"><table><thead><tr><th>Κωδ. θέσης</th><th>Λόγος δέσμευσης</th><th>Περιγραφή θέσης</th><th>Μονάδα</th><th>Σχέση εργασίας</th><th>Εκπ. βαθμίδα</th><th>Ειδικότητα</th></tr></thead><tbody>` +
+    shown.map(p=>{
+      const k=reasonKey(p), m=reasonMeta(k), note=REASONS.positions[p.code]?.note;
+      return `<tr><td>${esc(p.code)}</td>
+        <td><span class="pill" style="--c:${safeColor(m.color)}">${esc(m.label)}</span>${note?`<div class="msg" style="margin-top:3px">${esc(note)}</div>`:""}</td>
+        <td>${p.jobDescriptionTitle?esc(p.jobDescriptionTitle)+(p.jobDescriptionCode?` <span class="muted">(${esc(p.jobDescriptionCode)})</span>`:""):'<span class="muted">Χωρίς περιγραφή θέσης</span>'}${judgeBadge(p)}</td>
+        <td>${esc(unitMap[p.unitCode] || (p.unitCode?("κωδ. "+p.unitCode):"—"))}</td>
+        <td>${esc(empLabel(p.employmentType))}</td><td>${esc(dl("EducationTypes",p.educationCategory))}</td><td>${esc(dl("Specialities",p.speciality))}</td></tr>`;
+    }).join("") + `</tbody></table></div>`;
+  box.innerHTML = h;
+
+  box.querySelectorAll(".rchip").forEach(b=>b.addEventListener("click", ()=>{
+    const k=b.dataset.r;
+    if(k==="__all") reasonFilter.clear();
+    else reasonFilter.has(k) ? reasonFilter.delete(k) : reasonFilter.add(k);
+    renderReserved();
+  }));
+  $("#r-tpl").addEventListener("click", downloadReasonsTemplate);
+}
+
+function downloadReasonsTemplate(){
+  // Κρατά ό,τι υπάρχει ήδη στο αρχείο και προσθέτει τις δεσμευμένες θέσεις του φορέα που λείπουν.
+  const out = {
+    categories: Object.keys(REASONS.categories).length ? REASONS.categories : {
+      asep:      {label:"Διορισμός μέσω ΑΣΕΠ σε εξέλιξη", color:"#2b6cb0"},
+      metataxi:  {label:"Μετάταξη / μετακίνηση σε εξέλιξη", color:"#805ad5"},
+      apousia:   {label:"Υπάλληλος εκτός υπηρεσίας (άδεια, απόσπαση)", color:"#dd6b20"},
+      dikastiki: {label:"Εκκρεμεί δικαστική απόφαση", color:"#c53030"},
+      allo:      {label:"Άλλος λόγος", color:"#4a5568"}
+    },
+    positions: {...REASONS.positions}
+  };
+  (DETAIL.reserved||[]).forEach(p=>{
+    if(!out.positions[p.code]) out.positions[p.code] = {
+      reason:"", note:"",
+      _forea: cleanLabel(DETAIL.org?.preferredLabel),
+      _thesi: p.jobDescriptionTitle||"", _monada: DETAIL.unitMap[p.unitCode]||p.unitCode||""
+    };
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));
+  a.download = "reasons.json"; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ===== CSV ===== */
+function downloadCSV(rows, name){
+  const csv = "﻿" + rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ===== Καρτέλες & εκκίνηση ===== */
+function switchTab(t){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===t));
+  $("#tab-overview").classList.toggle("hidden", t!=="overview");
+  $("#tab-detail").classList.toggle("hidden", t!=="detail");
+  if(t==="detail" && !$("#detail").innerHTML) loadDetail();
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+$("#court").addEventListener("change", ()=>{ reasonFilter.clear(); switchTab("detail"); loadDetail(); });
+$("#kind").addEventListener("change", ()=>{ reasonFilter.clear(); filterCourts(); $("#detail").innerHTML=""; switchTab("overview"); loadOverview(); });
+$("#pers").addEventListener("change", ()=>{ renderOverview(); if(DETAIL && $("#detail").innerHTML) renderDetail(); });
+$("#emp").addEventListener("change", ()=>{ renderOverview(); if(DETAIL && $("#detail").innerHTML) renderDetail(); });
+$("#reload").addEventListener("click", async ()=>{ cacheClear(); $("#error").classList.add("hidden"); await init(); });
+
+async function init(){
+  try{
+    await loadReasons();
+    ORGS = await api("/public/organizations");
+    await Promise.all([loadDict("Ranks"), loadDict("EmployeeCategories")]);
+    filterCourts();
+    await loadOverview();
+  }catch(e){ showError(e); }
+}
+init();
+</script>
+</body>
+</html>
