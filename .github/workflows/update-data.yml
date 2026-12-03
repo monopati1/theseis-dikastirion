@@ -16,11 +16,20 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
+
+      - name: Διάγνωση σύνδεσης με hrms.gov.gr
+        continue-on-error: true
+        run: |
+          echo "IP/χώρα του σέρβερ GitHub:"; curl -s https://ipinfo.io/country || true
+          echo "--- Απάντηση hrms.gov.gr ---"
+          curl -sS -o /tmp/r.txt -w "HTTP %{http_code}, TLS verify=%{ssl_verify_result}\n" \
+               -H "Accept: application/json" "https://hrms.gov.gr/api/public/metadata/dictionary/EmploymentTypes" || true
+          head -c 400 /tmp/r.txt 2>/dev/null; echo
 
       - name: Λήψη δεδομένων από hrms.gov.gr
         run: node scripts/fetch-data.mjs
